@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payroll Outsource Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --table-yellow: #ffedb3;
+            --highlight-yellow: #ffff00;
+            --total-green: #00ff00;
+            --border-red: #ff0000;
+        }
+
+        body { 
+            font-family: 'Arial', sans-serif; 
+            background-color: #f4f4f4; 
+            padding: 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            color: #000;
+        }
+
+        /* Date display for PDF */
+        #doc-date {
+            width: 100%;
+            max-width: 950px;
+            text-align: right;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        /* Summary Grid */
+        #quote-summary {
+            width: 100%;
+            max-width: 950px;
+            border: 2px solid #000;
+            background: #fff;
+            margin-bottom: 15px;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            font-weight: bold;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        /* Main Table */
+        .calculator-table { 
+            width: 100%; 
+            max-width: 950px; 
+            border: 2px solid #000; 
+            border-collapse: collapse; 
+            background: #fff; 
+        }
+
+        .main-header { 
+            background: #000 !important; /* Force black for PDF */
+            color: #fff !important; 
+            -webkit-print-color-adjust: exact;
+            text-align: center; 
+            padding: 12px; 
+            font-weight: bold; 
+            font-size: 1.4rem; 
+        }
+
+        th, td { border: 1px solid #000; padding: 12px; text-align: center; font-weight: bold; }
+
+        /* Fix: Use !important and -webkit-print-color-adjust for PDF colors */
+        .col-data { 
+            background-color: var(--table-yellow) !important; 
+            -webkit-print-color-adjust: exact;
+        }
+        
+        .label-text { color: red !important; text-align: left; }
+        
+        .input-container { 
+            background-color: var(--highlight-yellow) !important; 
+            border: 2px solid var(--border-red) !important;
+            -webkit-print-color-adjust: exact;
+        }
+
+        input { background: transparent; border: none; width: 100%; text-align: center; font-size: 1.3rem; font-weight: bold; outline: none; }
+
+        .footer-note { 
+            background: #333 !important; 
+            color: #fff !important; 
+            -webkit-print-color-adjust: exact;
+            text-align: left; 
+            padding-left: 15px; 
+            font-size: 0.85rem; 
+            font-weight: normal;
+        }
+
+        .grand-total-display { 
+            background-color: var(--total-green) !important; 
+            border: 2px solid var(--border-red) !important; 
+            font-size: 1.5rem; 
+            -webkit-print-color-adjust: exact;
+        }
+
+        .controls { margin-top: 30px; display: flex; gap: 15px; }
+        button { padding: 12px 30px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-pdf { background: #000; color: #fff; }
+        .btn-clear { background: #666; color: #fff; }
+
+        /* Ensure background colors show up in PDF */
+        @media print {
+            body { background: none; }
+            .controls { display: none; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="doc-date">Date: <span id="currentDate"></span></div>
+
+    <div id="quote-summary">
+        <div><div>No. of Employees</div><div id="summaryEmployees">0</div></div>
+        <div><div>Base</div><div id="summaryBase">RM 0.00</div></div>
+        <div><div>Price per Employee</div><div id="summaryRate">RM 35.00</div></div>
+        <div><div>Total</div><div id="summaryTotal">RM 0.00</div></div>
+    </div>
+
+    <table class="calculator-table" id="calc-app">
+        <thead>
+            <tr><th colspan="5" class="main-header">PAYROLL OUTSOURCE CALCULATOR</th></tr>
+            <tr>
+                <th style="width: 25%;">NO. OF EMPLOYEES</th>
+                <th style="width: 15%;">ACTIVE COUNT</th>
+                <th style="width: 20%;">BASE</th>
+                <th style="width: 20%;">PRICE PER EMPLOYEE</th>
+                <th style="width: 20%;">TOTAL</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr id="row1">
+                <td style="text-align:left">1th - 5th employees</td>
+                <td id="count1">0</td>
+                <td class="col-data">RM 500.00</td>
+                <td class="col-data">RM 35.00</td>
+                <td class="col-data" id="total1">RM 0.00</td>
+            </tr>
+            <tr id="row2">
+                <td style="text-align:left">6th - 10th employees</td>
+                <td id="count2">0</td>
+                <td class="col-data">RM 600.00</td>
+                <td class="col-data">RM 35.00</td>
+                <td class="col-data" id="total2">RM 0.00</td>
+            </tr>
+            <tr id="row3">
+                <td style="text-align:left">11th employees & above</td>
+                <td id="count3">0</td>
+                <td class="col-data">RM 700.00</td>
+                <td class="col-data">RM 35.00</td>
+                <td class="col-data" id="total3">RM 0.00</td>
+            </tr>
+            <tr>
+                <td class="label-text">Total Payroll Process Employee</td>
+                <td class="input-container">
+                    <input type="number" id="employeeInput" value="5" min="0" oninput="updatePricing()">
+                </td>
+                <td colspan="2" class="footer-note">👉 Please keyin how many employee you need</td>
+                <td class="grand-total-display" id="grandTotal">RM 675.00</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="controls">
+        <button class="btn-pdf" onclick="exportPDF()">Download Quote (PDF)</button>
+        <button class="btn-clear" onclick="clearInput()">Clear Data</button>
+    </div>
+
+    <script>
+        const RATE_PER_EMPLOYEE = 35;
+        const TIERS = [
+            { id: 1, min: 1, max: 5, base: 500 },
+            { id: 2, min: 6, max: 10, base: 600 },
+            { id: 3, min: 11, max: Infinity, base: 700 }
+        ];
+
+        const getEl = (id) => document.getElementById(id);
+        const formatCurrency = (num) => "RM " + num.toLocaleString("en-MY", { minimumFractionDigits: 2 });
+
+        // Set current date
+        getEl('currentDate').innerText = new Date().toLocaleDateString('en-GB');
+
+        function resetRows() {
+            TIERS.forEach(t => { getEl(`count${t.id}`).innerText = "0"; getEl(`total${t.id}`).innerText = "RM 0.00"; });
+            getEl("summaryEmployees").innerText = "0";
+            getEl("summaryBase").innerText = "RM 0.00";
+            getEl("summaryTotal").innerText = "RM 0.00";
+            getEl("grandTotal").innerText = "RM 0.00";
+        }
+
+        function updatePricing() {
+            const count = parseInt(getEl("employeeInput").value, 10) || 0;
+            resetRows();
+            if (count < 1) return;
+
+            const tier = TIERS.find(t => count >= t.min && count <= t.max);
+            if (!tier) return;
+
+            const total = tier.base + (count * RATE_PER_EMPLOYEE);
+            const formatted = formatCurrency(total);
+
+            getEl(`count${tier.id}`).innerText = count;
+            getEl(`total${tier.id}`).innerText = formatted;
+            getEl("grandTotal").innerText = formatted;
+
+            getEl("summaryEmployees").innerText = count;
+            getEl("summaryBase").innerText = formatCurrency(tier.base);
+            getEl("summaryRate").innerText = formatCurrency(RATE_PER_EMPLOYEE);
+            getEl("summaryTotal").innerText = formatted;
+        }
+
+        function clearInput() { getEl("employeeInput").value = ""; resetRows(); }
+
+        function exportPDF() {
+            // Hide buttons before capture
+            document.querySelector('.controls').style.display = 'none';
+            
+            const element = document.body; 
+            const opt = {
+                margin: 0.2,
+                filename: 'Payroll_Quote.pdf',
+                image: { type: 'jpeg', quality: 1 },
+                html2canvas: { scale: 3, useCORS: true, logging: false, letterRendering: true },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                document.querySelector('.controls').style.display = 'flex';
+            });
+        }
+
+        updatePricing();
+    </script>
+</body>
+</html>
